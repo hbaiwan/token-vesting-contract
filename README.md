@@ -1,72 +1,58 @@
-# TokenVesting —— ERC20 线性归属（Linear Vesting）合约
+﻿![tests](https://github.com/hbaiwan/token-vesting-contract/actions/workflows/test.yml/badge.svg)
 
-用 Solidity + Hardhat 3 实现的代币线性归属合约：老板为员工建立归属计划后，代币在**悬崖期（Cliff）**结束后开始按时间**线性解锁**，员工可以随时来领，累计领取不会超过已解锁数量。
-
-## 业务模型
+# TokenVesting 鈥斺€?ERC20 绾挎€у綊灞烇紙Linear Vesting锛夊悎绾?
+鐢?Solidity + Hardhat 3 瀹炵幇鐨勪唬甯佺嚎鎬у綊灞炲悎绾︼細鑰佹澘涓哄憳宸ュ缓绔嬪綊灞炶鍒掑悗锛屼唬甯佸湪**鎮礀鏈燂紙Cliff锛?*缁撴潫鍚庡紑濮嬫寜鏃堕棿**绾挎€цВ閿?*锛屽憳宸ュ彲浠ラ殢鏃舵潵棰嗭紝绱棰嗗彇涓嶄細瓒呰繃宸茶В閿佹暟閲忋€?
+## 涓氬姟妯″瀷
 
 ```
-老板 approve 代币 → createVesting(员工, 总量, 开始时间, 悬崖期, 总时长)
-                              │
-                              ▼
-                    代币转入合约托管
-                              │
-  时间 ───────────────────────┼──────────────────────────────►
-  0                        cliff                          total
-  ├──── 可领 0 ────────────┤◄──── 线性解锁 ────►├──── 全部解锁 ────┤
-```
+鑰佹澘 approve 浠ｅ竵 鈫?createVesting(鍛樺伐, 鎬婚噺, 寮€濮嬫椂闂? 鎮礀鏈? 鎬绘椂闀?
+                              鈹?                              鈻?                    浠ｅ竵杞叆鍚堢害鎵樼
+                              鈹?  鏃堕棿 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹尖攢鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈻?  0                        cliff                          total
+  鈹溾攢鈹€鈹€鈹€ 鍙 0 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹も梽鈹€鈹€鈹€鈹€ 绾挎€цВ閿?鈹€鈹€鈹€鈹€鈻衡敎鈹€鈹€鈹€鈹€ 鍏ㄩ儴瑙ｉ攣 鈹€鈹€鈹€鈹€鈹?```
 
-- **悬崖期之前**：`vestedAmount = 0`
-- **悬崖期之后、总时长之前**：`vestedAmount = 总量 × (已过时间 / 总时长)`
-- **超过总时长**：`vestedAmount = 总量`
-- **可领取**：`claimableAmount = vestedAmount - 已领取`
+- **鎮礀鏈熶箣鍓?*锛歚vestedAmount = 0`
+- **鎮礀鏈熶箣鍚庛€佹€绘椂闀夸箣鍓?*锛歚vestedAmount = 鎬婚噺 脳 (宸茶繃鏃堕棿 / 鎬绘椂闀?`
+- **瓒呰繃鎬绘椂闀?*锛歚vestedAmount = 鎬婚噺`
+- **鍙鍙?*锛歚claimableAmount = vestedAmount - 宸查鍙朻
 
-## 合约接口
+## 鍚堢害鎺ュ彛
 
-| 函数 | 说明 |
+| 鍑芥暟 | 璇存槑 |
 | --- | --- |
-| `constructor(IERC20 token_)` | 绑定被锁仓的 ERC20，`owner = msg.sender` |
-| `createVesting(beneficiary, amount, startTime, cliffDuration, totalDuration)` | 仅 owner；从 owner 拉取代币进合约，建立计划 |
-| `vestedAmount(beneficiary)` | 当前已解锁数量（view） |
-| `claimableAmount(beneficiary)` | 当前可领取数量（view） |
-| `claim()` | 员工领取已解锁部分，可多次调用 |
-| `contractBalance()` | 合约托管的代币余额，便于对账 |
+| `constructor(IERC20 token_)` | 缁戝畾琚攣浠撶殑 ERC20锛宍owner = msg.sender` |
+| `createVesting(beneficiary, amount, startTime, cliffDuration, totalDuration)` | 浠?owner锛涗粠 owner 鎷夊彇浠ｅ竵杩涘悎绾︼紝寤虹珛璁″垝 |
+| `vestedAmount(beneficiary)` | 褰撳墠宸茶В閿佹暟閲忥紙view锛?|
+| `claimableAmount(beneficiary)` | 褰撳墠鍙鍙栨暟閲忥紙view锛?|
+| `claim()` | 鍛樺伐棰嗗彇宸茶В閿侀儴鍒嗭紝鍙娆¤皟鐢?|
+| `contractBalance()` | 鍚堢害鎵樼鐨勪唬甯佷綑棰濓紝渚夸簬瀵硅处 |
 
-## 安全设计
+## 瀹夊叏璁捐
 
-1. **CEI 防重入**：`claim()` 先把 `claimedAmount` 记账，再调用 `safeTransfer`，即使代币带回调也无法重复领取。
-2. **SafeERC20**：兼容不返回 bool / 返回 false 的非标准 ERC20。
-3. **自定义错误**：`NotOwner` / `InvalidAmount` / `InvalidDuration` / `ScheduleAlreadyExists` / `NothingToClaim` / `ZeroAddress`，比 require 字符串更省 Gas 且便于前端区分。
-4. **immutable token**：代币地址部署后不可改，避免 owner 换币掏空。
-5. **参数校验**：受益人非零地址、数量 > 0、`cliffDuration <= totalDuration`、同一受益人不可重复建计划（避免旧计划被覆盖后代币锁死）。
-
-## 测试
+1. **CEI 闃查噸鍏?*锛歚claim()` 鍏堟妸 `claimedAmount` 璁拌处锛屽啀璋冪敤 `safeTransfer`锛屽嵆浣夸唬甯佸甫鍥炶皟涔熸棤娉曢噸澶嶉鍙栥€?2. **SafeERC20**锛氬吋瀹逛笉杩斿洖 bool / 杩斿洖 false 鐨勯潪鏍囧噯 ERC20銆?3. **鑷畾涔夐敊璇?*锛歚NotOwner` / `InvalidAmount` / `InvalidDuration` / `ScheduleAlreadyExists` / `NothingToClaim` / `ZeroAddress`锛屾瘮 require 瀛楃涓叉洿鐪?Gas 涓斾究浜庡墠绔尯鍒嗐€?4. **immutable token**锛氫唬甯佸湴鍧€閮ㄧ讲鍚庝笉鍙敼锛岄伩鍏?owner 鎹㈠竵鎺忕┖銆?5. **鍙傛暟鏍￠獙**锛氬彈鐩婁汉闈為浂鍦板潃銆佹暟閲?> 0銆乣cliffDuration <= totalDuration`銆佸悓涓€鍙楃泭浜轰笉鍙噸澶嶅缓璁″垝锛堥伩鍏嶆棫璁″垝琚鐩栧悗浠ｅ竵閿佹锛夈€?
+## 娴嬭瘯
 
 ```bash
 npm install
 npx hardhat test
 ```
 
-覆盖场景：
+瑕嗙洊鍦烘櫙锛?
+- 鍒涘缓璁″垝锛氭甯稿垱寤恒€佷簨浠躲€佷唬甯佸叆閲戙€侀潪 owner 鎷掔粷銆侀噸澶嶅垱寤烘嫆缁濄€佹偓宕栨湡澶т簬鎬绘椂闀挎嫆缁濄€佹暟閲忎负 0 鎷掔粷
+- 褰掑睘璁＄畻锛氭偓宕栨湡鍐呬负 0銆佷腑閫旂嚎鎬с€佸埌鏈熷叏瑙ｉ攣銆佹棤璁″垝鏌ヨ涓?0
+- 棰嗗彇锛氭偓宕栨湡鍐呮嫆缁濄€佷腑閫旈鍙栥€佸悓涓€鏃剁偣閲嶅棰嗗彇鎷掔粷銆佸埌鏈熼瀹屻€佺疮璁′笉瓒呰繃鎬婚噺銆佸悎绾︿綑棰濆綊闆?- 鍒濆鍖栵細闆跺湴鍧€鎷掔粷銆乷wner/token 姝ｇ‘
 
-- 创建计划：正常创建、事件、代币入金、非 owner 拒绝、重复创建拒绝、悬崖期大于总时长拒绝、数量为 0 拒绝
-- 归属计算：悬崖期内为 0、中途线性、到期全解锁、无计划查询为 0
-- 领取：悬崖期内拒绝、中途领取、同一时点重复领取拒绝、到期领完、累计不超过总量、合约余额归零
-- 初始化：零地址拒绝、owner/token 正确
-
-## 目录
+## 鐩綍
 
 ```
 contracts/
-  TokenVesting.sol   归属合约
-  MockERC20.sol      测试用 ERC20
+  TokenVesting.sol   褰掑睘鍚堢害
+  MockERC20.sol      娴嬭瘯鐢?ERC20
 test/
   TokenVesting.test.ts
 hardhat.config.ts
 ```
 
-## 后续可扩展
-
-- `revoke(address)`：老板撤销未解锁部分（已解锁仍归员工）
-- 同一受益人支持多个计划（数组 + scheduleId）
-- 受益人可转移/拆分计划（ERC721 化）
-- 用 Foundry 补 fuzz / invariant 测试
+## 鍚庣画鍙墿灞?
+- `revoke(address)`锛氳€佹澘鎾ら攢鏈В閿侀儴鍒嗭紙宸茶В閿佷粛褰掑憳宸ワ級
+- 鍚屼竴鍙楃泭浜烘敮鎸佸涓鍒掞紙鏁扮粍 + scheduleId锛?- 鍙楃泭浜哄彲杞Щ/鎷嗗垎璁″垝锛圗RC721 鍖栵級
+- 鐢?Foundry 琛?fuzz / invariant 娴嬭瘯
